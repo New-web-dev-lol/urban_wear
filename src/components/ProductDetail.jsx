@@ -1,154 +1,288 @@
+import { useState, useContext, useEffect } from "react";
+import { Link, useParams } from "react-router";
+import { Minus, Plus } from "lucide-react";
+import { CartContext } from "../context/CartContext";
+import { getProduct } from "../data/api";
 
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
-import { ArrowLeft, Minus, Plus, ShoppingBag } from 'lucide-react'
+const focusRing =
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#222321]";
 
-function ProductDetails() {
-  const navigate = useNavigate()
+function ProductDetail() {
+  const { addToCart } = useContext(CartContext);
+  const { id } = useParams();
 
-  const [color, setColor] = useState('Black')
-  const [size, setSize] = useState('')
-  const [quantity, setQuantity] = useState(1)
+  const [product, setProduct] = useState(null);
+  const [color, setColor] = useState("");
+  const [size, setSize] = useState("");
+  const [quantity, setQuantity] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState({ text: "", isError: false });
 
-  const product = {
-    id: 1,
-    name: 'Urban Street Runner',
-    price: 4500,
-    description: 'A comfortable everyday sneaker designed for effortless style and daily wear.',
-    sizes: [39, 40, 41, 42, 43],
+  useEffect(
+    function () {
+      async function loadProduct() {
+        setLoading(true);
+
+        try {
+          const data = await getProduct(id);
+
+          setProduct(data);
+
+          if (data.variants.length > 0) {
+            setColor(data.variants[0].color);
+            setSize(data.variants[0].size);
+          }
+        } catch (error) {
+          setProduct(null);
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      loadProduct();
+      window.scrollTo(0, 0);
+    },
+    [id],
+  );
+
+  const colors =
+    product?.variants?.filter(function (variant, index, variants) {
+      return (
+        variants.findIndex(function (item) {
+          return item.color === variant.color;
+        }) === index
+      );
+    }) || [];
+
+  const availableSizes =
+    product?.variants?.filter(function (variant) {
+      return variant.color === color;
+    }) || [];
+
+  const selectedVariant = availableSizes.find(function (variant) {
+    return String(variant.size) === String(size);
+  });
+
+  function handleColorChange(newColor) {
+    setColor(newColor);
+
+    const firstVariant = product.variants.find(function (variant) {
+      return variant.color === newColor;
+    });
+
+    setSize(firstVariant ? firstVariant.size : "");
+    setQuantity(1);
+    setMessage({ text: "", isError: false });
   }
 
-  function addToCart() {
-    if (size === '') {
-      alert('Please select a shoe size.')
-      return
+  function handleAddToCart() {
+    if (!selectedVariant) {
+      setMessage({ text: "Please select a colour and size.", isError: true });
+      return;
     }
 
-    let cart = JSON.parse(localStorage.getItem('urbanwear-cart'))
-
-    if (cart === null) {
-      cart = []
+    if (selectedVariant.stock < quantity) {
+      setMessage({ text: "Not enough stock available.", isError: true });
+      return;
     }
 
-    cart.push({
-      id: product.id,
+    addToCart({
+      id: selectedVariant.id,
+      variantId: selectedVariant.id,
+      productId: product.id,
       name: product.name,
       price: product.price,
-      color: color,
-      size: size,
+      color: selectedVariant.color,
+      size: selectedVariant.size,
+      image: selectedVariant.image,
       quantity: quantity,
-    })
+    });
 
-    localStorage.setItem('urbanwear-cart', JSON.stringify(cart))
+    setMessage({ text: "Added to your cart.", isError: false });
+  }
 
-    navigate('/cart')
+  if (loading) {
+    return (
+      <main className="min-h-screen bg-[#F5F2EB] px-5 py-20 text-center">
+        Loading product...
+      </main>
+    );
+  }
+
+  if (!product) {
+    return (
+      <main className="min-h-screen bg-[#F5F2EB] px-5 py-20 text-center text-[#222321]">
+        <h1 className="font-serif text-3xl">Product not found</h1>
+        <Link
+          to="/shop"
+          className="mt-6 inline-block underline underline-offset-4"
+        >
+          Back to shop
+        </Link>
+      </main>
+    );
   }
 
   return (
-    <main className="min-h-screen bg-[#F5F2EB] px-5 py-12 text-[#222321] md:px-10">
-      <div className="mx-auto max-w-350">
-
-        <Link to="/shop" className="mb-8 inline-flex items-center gap-2 text-sm text-[#73766C]">
-          <ArrowLeft size={18} /> Back to Shop
+    <main className="min-h-screen bg-[#F5F2EB] px-5 py-10 text-[#222321] md:px-8 lg:py-14">
+      <div className="mx-auto max-w-7xl">
+        <Link
+          to="/shop"
+          className={`mb-8 inline-block text-sm text-[#5C5F56] underline underline-offset-4 hover:text-[#222321] ${focusRing}`}
+        >
+          Back to shop
         </Link>
 
-        <div className="grid gap-10 lg:grid-cols-2">
-
-          {/* Shoe Image */}
-          <div className="flex min-h-100 items-center justify-center rounded-3xl bg-[#E7E1D7]">
-            <ShoppingBag size={100} strokeWidth={1} className="text-[#222321]/30" />
+        <div className="grid items-start gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16 xl:gap-20">
+          <div className="flex aspect-square items-center justify-center overflow-hidden rounded-3xl lg:aspect-[4/5]">
+            {selectedVariant?.image ? (
+              <img
+                src={selectedVariant.image}
+                alt={`${product.name} ${color}`}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <p className="text-sm text-[#73766C]">Image unavailable</p>
+            )}
           </div>
 
-          {/* Shoe Information */}
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-widest text-[#73766C]">
-              UrbanWear Collection
+          <div className="max-w-xl py-2 lg:py-8">
+            <p className="text-sm uppercase tracking-widest text-[#73766C]">
+              {product.category_name}
             </p>
 
-            <h1 className="mt-4 text-4xl font-bold">{product.name}</h1>
+            <h1 className="mt-3 font-serif text-4xl leading-tight md:text-5xl">
+              {product.name}
+            </h1>
 
             <p className="mt-5 text-2xl font-semibold">
-              KSh {product.price.toLocaleString()}
+              KSh {Number(product.price).toLocaleString("en-KE")}
             </p>
 
-            <p className="mt-6 leading-8 text-gray-600">
-              {product.description}
-            </p>
+            {product.description && (
+              <p className="mt-6 max-w-lg leading-8 text-[#5C5F56]">
+                {product.description}
+              </p>
+            )}
 
-            {/* Colour Selection */}
-            <div className="mt-8">
-              <h2 className="font-semibold">Choose Colour: {color}</h2>
+            <div className="mt-10 border-t border-[#D8CDBB] pt-7">
+              <h2 className="font-semibold">Colour: {color}</h2>
 
-              <div className="mt-4 flex gap-4">
-                <button
-                  onClick={function () { setColor('Black') }}
-                  className="size-10 rounded-full bg-[#222321]"
-                  aria-label="Black"
-                />
-
-                <button
-                  onClick={function () { setColor('Sage') }}
-                  className="size-10 rounded-full bg-[#A5AD91]"
-                  aria-label="Sage"
-                />
-
-                <button
-                  onClick={function () { setColor('White') }}
-                  className="size-10 rounded-full border bg-white"
-                  aria-label="White"
-                />
-              </div>
-            </div>
-
-            {/* Size Selection */}
-            <div className="mt-8">
-              <h2 className="font-semibold">Choose Shoe Size</h2>
-
-              <div className="mt-4 grid grid-cols-5 gap-3">
-                {product.sizes.map(function (shoeSize) {
+              <div className="mt-4 flex flex-wrap gap-3">
+                {colors.map(function (item) {
                   return (
                     <button
-                      key={shoeSize}
-                      onClick={function () { setSize(shoeSize) }}
-                      className={`rounded-lg border py-3 ${size === shoeSize ? 'bg-[#222321] text-white' : 'bg-white'}`}
+                      key={item.color}
+                      type="button"
+                      onClick={function () {
+                        handleColorChange(item.color);
+                      }}
+                      aria-pressed={color === item.color}
+                      className={`rounded-full border px-5 py-3 transition ${focusRing} ${
+                        color === item.color
+                          ? "border-[#222321] bg-[#222321] text-white"
+                          : "border-[#D8CDBB] hover:border-[#222321]"
+                      }`}
                     >
-                      {shoeSize}
+                      {item.color}
                     </button>
-                  )
+                  );
                 })}
               </div>
             </div>
 
-            {/* Quantity */}
-            <div className="mt-8">
-              <h2 className="font-semibold">Quantity</h2>
+            <div className="mt-9">
+              <h2 className="font-semibold">Select your size</h2>
 
-              <div className="mt-3 flex w-fit items-center gap-5 rounded-lg border px-4 py-3">
-                <button onClick={function () { setQuantity(Math.max(1, quantity - 1)) }}>
-                  <Minus size={17} />
-                </button>
-
-                <span>{quantity}</span>
-
-                <button onClick={function () { setQuantity(quantity + 1) }}>
-                  <Plus size={17} />
-                </button>
+              <div className="mt-4 grid grid-cols-4 gap-3 sm:grid-cols-5">
+                {availableSizes.map(function (variant) {
+                  return (
+                    <button
+                      key={variant.id}
+                      type="button"
+                      disabled={variant.stock <= 0}
+                      onClick={function () {
+                        setSize(variant.size);
+                        setQuantity(1);
+                        setMessage({ text: "", isError: false });
+                      }}
+                      aria-pressed={String(size) === String(variant.size)}
+                      className={`rounded-xl border py-3 transition ${focusRing} ${
+                        String(size) === String(variant.size)
+                          ? "border-[#222321] bg-[#222321] text-white"
+                          : "border-[#D8CDBB] hover:border-[#222321]"
+                      } disabled:cursor-not-allowed disabled:opacity-30`}
+                    >
+                      {variant.size}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            {/* Add to Cart */}
+            <div className="mt-9">
+              <h2 className="font-semibold">Quantity</h2>
+
+              <div className="mt-4 flex w-fit items-center rounded-full border border-[#D8CDBB]">
+                <button
+                  type="button"
+                  onClick={function () {
+                    setQuantity(Math.max(1, quantity - 1));
+                  }}
+                  aria-label="Decrease quantity"
+                  className={`flex size-12 items-center justify-center rounded-full ${focusRing}`}
+                >
+                  <Minus size={17} />
+                </button>
+
+                <span className="w-10 text-center" aria-live="polite">
+                  {quantity}
+                </span>
+
+                <button
+                  type="button"
+                  disabled={
+                    !selectedVariant || quantity >= selectedVariant.stock
+                  }
+                  onClick={function () {
+                    setQuantity(quantity + 1);
+                  }}
+                  aria-label="Increase quantity"
+                  className={`flex size-12 items-center justify-center rounded-full ${focusRing} disabled:opacity-30`}
+                >
+                  <Plus size={17} />
+                </button>
+              </div>
+
+              <p className="mt-3 text-sm text-[#73766C]">
+                {selectedVariant
+                  ? `${selectedVariant.stock} available in stock`
+                  : "Select a size"}
+              </p>
+            </div>
+
             <button
-              onClick={addToCart}
-              className="mt-8 flex w-full items-center justify-center gap-3 rounded-xl bg-[#222321] px-8 py-4 font-semibold text-white hover:bg-[#73766C]"
+              type="button"
+              onClick={handleAddToCart}
+              disabled={!selectedVariant || selectedVariant.stock <= 0}
+              className={`mt-10 w-full rounded-full bg-[#222321] px-8 py-5 font-semibold text-white transition hover:bg-[#41433D] disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`}
             >
-              <ShoppingBag size={19} /> Add to Cart
+              Add to cart
             </button>
 
+            <p
+              role="status"
+              className={`mt-4 min-h-6 text-center text-sm ${
+                message.isError ? "text-[#9B2C2C]" : "text-[#5C5F56]"
+              }`}
+            >
+              {message.text}
+            </p>
           </div>
         </div>
       </div>
     </main>
-  )
+  );
 }
 
-export default ProductDetails
+export default ProductDetail;

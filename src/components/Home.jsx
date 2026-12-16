@@ -1,284 +1,353 @@
-
-import { Link } from 'react-router'
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import {
   ArrowRight,
-  ShoppingBag,
   Truck,
   ShieldCheck,
-  Headphones,
+  MessageCircle,
   Star,
-} from 'lucide-react'
+} from "lucide-react";
+import { getProducts, getCategories } from "../data/api";
+
+const textLink =
+  "inline-flex items-center gap-2 font-medium underline underline-offset-4 transition hover:text-[#73766C]";
 
 function Home() {
-  const categories = [
-    { name: 'Sneakers', color: 'bg-[#E7E1D7]' },
-    { name: 'Casual Shoes', color: 'bg-[#A5AD91]' },
-    { name: 'Sports Shoes', color: 'bg-[#D8D8D0]' },
-    { name: 'Formal Shoes', color: 'bg-[#C6A77B]' },
-  ]
+  const [categories, setCategories] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  const products = [
-    { name: 'Everyday Sneakers', category: 'Casual Wear', price: 'KSh 3,500', color: 'bg-[#E7E1D7]' },
-    { name: 'Urban Street Runner', category: 'Sports Wear', price: 'KSh 4,200', color: 'bg-[#A5AD91]' },
-    { name: 'Classic Low Tops', category: 'Lifestyle', price: 'KSh 3,800', color: 'bg-[#D8D8D0]' },
-    { name: 'Essential Trainers', category: 'Everyday Wear', price: 'KSh 4,500', color: 'bg-[#C6A77B]' },
-  ]
+  useEffect(function () {
+    async function loadHome() {
+      try {
+        const categoryData = await getCategories();
+        const productData = await getProducts();
+
+        setCategories(categoryData);
+        setProducts(productData);
+      } catch (error) {
+        console.error("Could not load homepage data:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadHome();
+  }, []);
+
+  const featuredProducts = products.slice(0, 8);
+
+  const heroImage = products
+    .find(function (product) {
+      return product.variants?.some(function (variant) {
+        return variant.image;
+      });
+    })
+    ?.variants?.find(function (variant) {
+      return variant.image;
+    })?.image;
+
+  const whatsappMessage = encodeURIComponent(
+    "Hi! Welcome to UrbanWear 👋 I'd like to know more about your collection.",
+  );
+
+  const whatsappLink = `https://wa.me/254705762053?text=${whatsappMessage}`;
 
   return (
     <main className="bg-[#F5F2EB] text-[#222321]">
-
-      {/* Hero Section */}
-      <section className="mx-auto grid max-w-350 items-center gap-10 px-5 py-16 md:grid-cols-2 md:px-10 md:py-24">
-
+      <section className="mx-auto grid max-w-350 items-center gap-10 px-5 py-10 md:grid-cols-[0.8fr_1.2fr] md:gap-12 md:px-10 md:py-16">
         <div className="max-w-xl">
-          <p className="mb-5 text-sm font-semibold uppercase tracking-[0.3em] text-[#73766C]">
-            Step Into Your Style
+          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#73766C]">
+            Welcome to UrbanWear
           </p>
 
-          <h1 className="text-5xl font-bold leading-tight md:text-7xl">
-            Find Your
-            <span className="block text-[#73766C]">Perfect Step.</span>
+          <h1 className="mt-5 text-balance font-serif text-5xl leading-[1.05] md:text-6xl lg:text-7xl">
+            Find your perfect step.
           </h1>
 
-          <p className="mt-6 max-w-lg text-base leading-8 text-gray-600 md:text-lg">
-            Discover footwear that brings comfort, confidence and effortless style together. Your next favourite pair starts here.
+          <p className="mt-6 max-w-md text-lg leading-8 text-[#5C5F56]">
+            Discover footwear that brings comfort, confidence and effortless
+            style together. Find the right pair for every step.
           </p>
 
-          <div className="mt-9 flex flex-wrap gap-4">
-            <Link to="/shop" className="inline-flex items-center gap-3 rounded-xl bg-[#222321] px-8 py-4 font-semibold text-white transition hover:bg-[#73766C]">
-              Shop Collection <ArrowRight size={19} />
+          <div className="mt-9 flex flex-wrap items-center gap-4">
+            <Link
+              to="/shop"
+              className="inline-flex items-center gap-3 rounded-full bg-[#222321] px-8 py-4 font-semibold text-white transition hover:bg-[#41433D]"
+            >
+              Shop collection <ArrowRight size={18} />
             </Link>
 
-            <Link to="/about" className="inline-flex items-center gap-3 rounded-xl border border-[#222321]/20 px-8 py-4 font-semibold transition hover:bg-white">
-              Discover UrbanWear
+            <Link to="/about" className={textLink}>
+              About us
             </Link>
-          </div>
-
-          <div className="mt-12 flex flex-wrap gap-8 border-t border-[#222321]/10 pt-7">
-            <div>
-              <h3 className="text-2xl font-bold">Style</h3>
-              <p className="mt-1 text-sm text-gray-500">For every day</p>
-            </div>
-
-            <div>
-              <h3 className="text-2xl font-bold">Comfort</h3>
-              <p className="mt-1 text-sm text-gray-500">Every step matters</p>
-            </div>
-
-            <div>
-              <h3 className="text-2xl font-bold">Choice</h3>
-              <p className="mt-1 text-sm text-gray-500">For everyone</p>
-            </div>
           </div>
         </div>
 
-        {/* Hero Image Placeholder */}
-        <div className="relative">
-          <div className="flex h-100 items-center justify-center rounded-3xl bg-[#A5AD91] md:h-125">
-            <div className="text-center text-[#222321]/60">
-              <ShoppingBag size={55} strokeWidth={1} className="mx-auto" />
-              <p className="mt-4 text-sm font-semibold uppercase tracking-widest">
-                Hero Shoe Image
+        <div className="h-96 overflow-hidden rounded-2xl md:h-150">
+          {heroImage ? (
+            <img
+              src={heroImage}
+              alt="UrbanWear footwear collection"
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="flex h-full items-center justify-center text-[#73766C]">
+              Discover our footwear collection
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="border-y border-[#E1D9CB] bg-[#EEE9DF]">
+        <div className="mx-auto grid max-w-350 grid-cols-1 gap-6 px-5 py-7 sm:grid-cols-3 md:px-10">
+          <div className="flex items-center gap-4">
+            <Truck size={25} strokeWidth={1.5} />
+            <div>
+              <h3 className="font-semibold">Delivery arranged with you</h3>
+              <p className="mt-1 text-sm text-[#73766C]">
+                Delivery details confirmed on WhatsApp.
               </p>
-              <p className="mt-2 text-xs">Image placeholder</p>
             </div>
           </div>
 
-          <div className="absolute -bottom-5 left-5 rounded-2xl bg-white p-5 shadow-lg md:-left-8">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#73766C]">
-              UrbanWear
-            </p>
-            <p className="mt-1 font-bold">Your style. Your steps.</p>
+          <div className="flex items-center gap-4">
+            <ShieldCheck size={25} strokeWidth={1.5} />
+            <div>
+              <h3 className="font-semibold">Shop with confidence</h3>
+              <p className="mt-1 text-sm text-[#73766C]">
+                Get help choosing your perfect pair.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4">
+            <MessageCircle size={25} strokeWidth={1.5} />
+            <div>
+              <h3 className="font-semibold">Easy WhatsApp ordering</h3>
+              <p className="mt-1 text-sm text-[#73766C]">
+                Speak to us directly about your order.
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Categories */}
-      <section className="bg-white px-5 py-20 md:px-10">
-        <div className="mx-auto max-w-350">
-
-          <div className="mb-10 flex flex-wrap items-end justify-between gap-5">
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-widest text-[#73766C]">
-                Find Your Fit
-              </p>
-              <h2 className="mt-3 text-3xl font-bold md:text-4xl">
-                Shop By Category
-              </h2>
-            </div>
-
-            <Link to="/shop" className="inline-flex items-center gap-2 font-semibold hover:text-[#73766C]">
-              View All <ArrowRight size={18} />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
-            {categories.map(function (category) {
-              return (
-                <Link to="/shop" key={category.name} className="group">
-                  <div className={`flex h-48 items-center justify-center rounded-2xl ${category.color} transition duration-300 group-hover:scale-[1.02] md:h-64`}>
-                    <ShoppingBag size={45} strokeWidth={1} className="text-[#222321]/40" />
-                  </div>
-
-                  <div className="mt-4 flex items-center justify-between">
-                    <h3 className="font-semibold">{category.name}</h3>
-                    <ArrowRight size={18} />
-                  </div>
-                </Link>
-              )
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Featured Products */}
-      <section className="mx-auto max-w-350 px-5 py-20 md:px-10">
-        <div className="mb-10 flex flex-wrap items-end justify-between gap-5">
+      <section className="mx-auto max-w-350 px-5 py-16 md:px-10 md:py-20">
+        <div className="mb-8 flex items-end justify-between gap-5">
           <div>
             <p className="text-sm font-semibold uppercase tracking-widest text-[#73766C]">
-              Selected For You
+              Find your style
             </p>
-            <h2 className="mt-3 text-3xl font-bold md:text-4xl">
-              Featured Collection
+            <h2 className="mt-2 font-serif text-3xl md:text-4xl">
+              Shop by category
             </h2>
-            <p className="mt-3 text-gray-600">
-              Explore styles worth stepping into.
-            </p>
           </div>
 
-          <Link to="/shop" className="inline-flex items-center gap-2 font-semibold hover:text-[#73766C]">
-            Shop All <ArrowRight size={18} />
+          <Link to="/shop" className={textLink}>
+            View all <ArrowRight size={16} />
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 gap-5 md:grid-cols-4">
-          {products.map(function (product) {
-            return (
-              <div key={product.name} className="group">
-                <div className={`relative flex h-52 items-center justify-center overflow-hidden rounded-2xl ${product.color} md:h-72`}>
-                  <ShoppingBag size={45} strokeWidth={1} className="text-[#222321]/40" />
+        {loading ? (
+          <p className="py-10 text-center text-[#73766C]">
+            Loading categories...
+          </p>
+        ) : categories.length > 0 ? (
+          <div className="grid grid-cols-2 gap-5 md:grid-cols-4">
+            {categories.map(function (category) {
+              return (
+                <Link key={category.id} to="/shop" className="group">
+                  <div className="aspect-square overflow-hidden rounded-2xl">
+                    {category.image ? (
+                      <img
+                        src={category.image}
+                        alt={category.name}
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="flex h-full items-center justify-center text-sm text-[#73766C]">
+                        {category.name}
+                      </div>
+                    )}
+                  </div>
 
-                  <span className="absolute left-3 top-3 rounded-full bg-white px-3 py-1 text-xs font-semibold">
-                    Featured
-                  </span>
-                </div>
-
-                <div className="pt-4">
-                  <p className="text-xs text-gray-500">{product.category}</p>
-                  <h3 className="mt-2 font-semibold">{product.name}</h3>
-                  <p className="mt-2 font-bold">{product.price}</p>
-                </div>
-              </div>
-            )
-          })}
-        </div>
+                  <div className="mt-3 flex items-center justify-between gap-2">
+                    <h3 className="font-semibold">{category.name}</h3>
+                    <ArrowRight
+                      size={17}
+                      className="transition group-hover:translate-x-1"
+                    />
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="py-10 text-center text-[#73766C]">
+            No categories available yet.
+          </p>
+        )}
       </section>
 
-      {/* Promotional Banner */}
-      <section className="px-5 pb-20 md:px-10">
-        <div className="mx-auto grid max-w-350 overflow-hidden rounded-3xl bg-[#222321] md:grid-cols-2">
+      <section className="bg-[#EEE9DF] py-16 md:py-20">
+        <div className="mx-auto max-w-350 px-5 md:px-10">
+          <div className="mb-8 flex items-end justify-between gap-5">
+            <div>
+              <p className="text-sm font-semibold uppercase tracking-widest text-[#73766C]">
+                Our collection
+              </p>
+              <h2 className="mt-2 font-serif text-3xl md:text-4xl">
+                Find your next favourite.
+              </h2>
+              <p className="mt-3 max-w-lg text-[#5C5F56]">
+                Explore footwear selected for everyday comfort and style.
+              </p>
+            </div>
 
-          <div className="flex flex-col justify-center px-8 py-14 text-white md:px-14 md:py-20">
-            <p className="text-sm font-semibold uppercase tracking-widest text-[#A5AD91]">
-              The UrbanWear Experience
-            </p>
-
-            <h2 className="mt-5 text-4xl font-bold leading-tight md:text-5xl">
-              Every Step Tells A Story.
-            </h2>
-
-            <p className="mt-5 max-w-lg leading-8 text-gray-300">
-              Whether you're heading out, keeping active or expressing your everyday style, find footwear that moves with you.
-            </p>
-
-            <Link to="/shop" className="mt-8 inline-flex w-fit items-center gap-3 rounded-xl bg-[#A5AD91] px-7 py-4 font-semibold text-[#222321] transition hover:bg-white">
-              Explore Collection <ArrowRight size={19} />
+            <Link to="/shop" className={`${textLink} hidden sm:inline-flex`}>
+              View all products <ArrowRight size={16} />
             </Link>
           </div>
 
-          <div className="flex min-h-80 items-center justify-center bg-[#A5AD91]">
-            <div className="text-center text-[#222321]/60">
-              <ShoppingBag size={55} strokeWidth={1} className="mx-auto" />
-              <p className="mt-4 text-sm font-semibold uppercase tracking-widest">
-                Campaign Image
-              </p>
-              <p className="mt-2 text-xs">Image placeholder</p>
-            </div>
-          </div>
-
-        </div>
-      </section>
-
-      {/* Why UrbanWear */}
-      <section className="bg-white px-5 py-20 md:px-10">
-        <div className="mx-auto max-w-350">
-
-          <div className="mb-12 text-center">
-            <p className="text-sm font-semibold uppercase tracking-widest text-[#73766C]">
-              Why UrbanWear
+          {loading ? (
+            <p className="py-10 text-center text-[#73766C]">
+              Loading products...
             </p>
-            <h2 className="mt-3 text-3xl font-bold md:text-4xl">
-              More Than Just Footwear
-            </h2>
-          </div>
+          ) : featuredProducts.length > 0 ? (
+            <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-6 lg:grid-cols-4">
+              {featuredProducts.map(function (product) {
+                const image = product.variants?.find(function (variant) {
+                  return variant.image;
+                })?.image;
 
-          <div className="grid gap-10 md:grid-cols-3">
-            <div className="text-center">
-              <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-[#A5AD91]/20">
-                <Truck size={28} />
-              </div>
-              <h3 className="mt-5 text-lg font-semibold">Convenient Delivery</h3>
-              <p className="mt-3 leading-7 text-gray-600">
-                Get your chosen footwear delivered to your doorstep.
-              </p>
-            </div>
+                return (
+                  <Link
+                    key={product.id}
+                    to={`/product/${product.id}`}
+                    className="group"
+                  >
+                    <div className="relative aspect-[4/5] overflow-hidden rounded-2xl">
+                      {image ? (
+                        <img
+                          src={image}
+                          alt={product.name}
+                          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center text-sm text-[#73766C]">
+                          Image unavailable
+                        </div>
+                      )}
+                    </div>
 
-            <div className="text-center">
-              <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-[#A5AD91]/20">
-                <ShieldCheck size={28} />
-              </div>
-              <h3 className="mt-5 text-lg font-semibold">Shopping With Confidence</h3>
-              <p className="mt-3 leading-7 text-gray-600">
-                Enjoy a simple and straightforward shopping experience.
-              </p>
-            </div>
+                    <p className="mt-4 text-sm text-[#73766C]">
+                      {product.category_name}
+                    </p>
 
-            <div className="text-center">
-              <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-[#A5AD91]/20">
-                <Headphones size={28} />
-              </div>
-              <h3 className="mt-5 text-lg font-semibold">Customer Support</h3>
-              <p className="mt-3 leading-7 text-gray-600">
-                We're here to help you find the right pair.
-              </p>
+                    <h3 className="mt-1 font-semibold">{product.name}</h3>
+
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <p className="font-semibold">
+                        KSh {Number(product.price).toLocaleString("en-KE")}
+                      </p>
+                      <span className="text-xs text-[#73766C]">
+                        View product
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
+          ) : (
+            <p className="py-10 text-center text-[#73766C]">
+              Products will appear here once added.
+            </p>
+          )}
+
+          <div className="mt-10 text-center sm:hidden">
+            <Link
+              to="/shop"
+              className="inline-flex items-center gap-2 rounded-full bg-[#222321] px-7 py-4 font-semibold text-white"
+            >
+              View all products <ArrowRight size={17} />
+            </Link>
           </div>
         </div>
       </section>
 
-      {/* Closing Section */}
-      <section className="px-5 py-20 text-center md:px-10 md:py-24">
-        <div className="mx-auto max-w-2xl">
+      <section className="mx-auto grid max-w-350 items-center gap-10 px-5 py-16 md:grid-cols-2 md:px-10 md:py-24">
+        <div className="overflow-hidden rounded-3xl">
+          {heroImage ? (
+            <img
+              src={heroImage}
+              alt="Discover footwear at UrbanWear"
+              className="aspect-[5/4] h-full w-full object-cover"
+            />
+          ) : (
+            <div className="flex aspect-[5/4] items-center justify-center text-[#73766C]">
+              UrbanWear
+            </div>
+          )}
+        </div>
+
+        <div className="max-w-xl">
           <p className="text-sm font-semibold uppercase tracking-widest text-[#73766C]">
-            Your Next Pair Awaits
+            More than just footwear
           </p>
 
-          <h2 className="mt-4 text-4xl font-bold md:text-5xl">
-            Ready To Find Your Style?
+          <h2 className="mt-4 font-serif text-4xl leading-tight md:text-5xl">
+            Every step deserves the right pair.
           </h2>
 
-          <p className="mt-5 leading-8 text-gray-600">
-            Discover footwear that fits your lifestyle and makes every step count.
+          <p className="mt-5 leading-8 text-[#5C5F56]">
+            At UrbanWear, we believe the right shoes bring together comfort,
+            confidence and personal style. Whether you're looking for something
+            casual or something special, explore our collection and find a pair
+            that feels right.
           </p>
 
-          <Link to="/shop" className="mt-8 inline-flex items-center gap-3 rounded-xl bg-[#222321] px-8 py-4 font-semibold text-white transition hover:bg-[#73766C]">
-            Start Shopping <ArrowRight size={19} />
+          <Link
+            to="/about"
+            className="mt-8 inline-flex items-center gap-3 rounded-full border border-[#222321] px-7 py-4 font-semibold transition hover:bg-[#222321] hover:text-white"
+          >
+            Discover UrbanWear <ArrowRight size={18} />
           </Link>
         </div>
       </section>
 
+      <section className="bg-[#222321] px-5 py-16 text-center text-white md:py-20">
+        <Star size={25} className="mx-auto text-[#D8CDBB]" />
+
+        <h2 className="mx-auto mt-5 max-w-2xl font-serif text-4xl md:text-5xl">
+          Ready to find your perfect pair?
+        </h2>
+
+        <p className="mx-auto mt-5 max-w-lg leading-7 text-[#D8D8D0]">
+          Browse our collection or talk to us directly. We're happy to help you
+          find the right fit.
+        </p>
+
+        <div className="mt-8 flex flex-wrap justify-center gap-4">
+          <Link
+            to="/shop"
+            className="rounded-full bg-[#F5F2EB] px-8 py-4 font-semibold text-[#222321] transition hover:bg-white"
+          >
+            Explore the shop
+          </Link>
+
+          <a
+            href={whatsappLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-full border border-white/40 px-8 py-4 font-semibold transition hover:bg-white hover:text-[#222321]"
+          >
+            Chat with us
+          </a>
+        </div>
+      </section>
     </main>
-  )
+  );
 }
 
-export default Home
+export default Home;

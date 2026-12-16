@@ -1,6 +1,5 @@
-
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import {
   UserRound,
   Mail,
@@ -13,7 +12,11 @@ import {
 
 import shoeImage from "../assets/images/urbanwear.png";
 
+const API_URL = "http://127.0.0.1:8000/api";
+
 function Auth() {
+  const navigate = useNavigate();
+
   const [isSignup, setIsSignup] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -25,14 +28,16 @@ function Auth() {
   const [confirmPassword, setConfirmPassword] = useState("");
 
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   function switchForm(signup) {
     setIsSignup(signup);
     setError("");
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
+    setError("");
 
     if (
       (isSignup && firstName.trim() === "") ||
@@ -50,14 +55,65 @@ function Auth() {
       return;
     }
 
-    setError("");
-    alert(isSignup ? "Account details submitted!" : "Login details submitted!");
+    setLoading(true);
+
+    try {
+      const endpoint = isSignup ? "/register/" : "/login/";
+
+      const body = isSignup
+        ? {
+            first_name: firstName,
+            last_name: lastName,
+            email: email,
+            password: password,
+          }
+        : {
+            email: email,
+            password: password,
+          };
+
+      const response = await fetch(`${API_URL}${endpoint}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        const errorMessage =
+          data.error || data.detail || Object.values(data).flat().join(" ");
+
+        throw new Error(errorMessage || "Something went wrong.");
+      }
+
+      if (isSignup) {
+        setIsSignup(false);
+        setPassword("");
+        setConfirmPassword("");
+        setError("Account created! Please log in.");
+      } else {
+        localStorage.setItem("access", data.access);
+        localStorage.setItem("refresh", data.refresh);
+        localStorage.setItem("user", JSON.stringify(data.user));
+        console.log(data.user)
+        if (data.user.is_staff) {
+          navigate("/admin");
+        } else {
+          navigate("/shop");
+        }
+      }
+    } catch (error) {
+      setError(error.message);
+    }
+
+    setLoading(false);
   }
 
   return (
     <main className="relative min-h-screen bg-stone-100">
-
-      {/* Close Button */}
       <Link
         to="/"
         aria-label="Return to homepage"
@@ -67,8 +123,6 @@ function Auth() {
       </Link>
 
       <div className="grid min-h-screen md:grid-cols-2">
-
-        {/* Left Image Section */}
         <div className="relative min-h-80 md:min-h-screen">
           <img
             src={shoeImage}
@@ -94,11 +148,8 @@ function Auth() {
           </div>
         </div>
 
-        {/* Right Form Section */}
         <div className="flex min-h-150 items-center justify-center px-6 py-12 sm:px-12 md:min-h-screen">
           <div className="w-full max-w-md">
-
-            {/* Heading */}
             <div className="mb-8">
               <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-stone-500">
                 UrbanWear Account
@@ -115,7 +166,6 @@ function Auth() {
               </p>
             </div>
 
-            {/* Form Tabs */}
             <div className="mb-8 grid grid-cols-2 rounded-xl bg-stone-200 p-1">
               <button
                 type="button"
@@ -143,53 +193,40 @@ function Auth() {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-5">
+              {isSignup && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="relative">
+                    <UserRound
+                      size={18}
+                      className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400"
+                    />
 
-              {/* Name Fields */}
-              <div className="min-h-14">
-                {isSignup && (
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="relative">
-                      <UserRound
-                        size={18}
-                        className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400"
-                      />
-
-                      <input
-                        type="text"
-                        placeholder="First name"
-                        value={firstName}
-                        onChange={(event) => setFirstName(event.target.value)}
-                        className={`w-full rounded-xl border bg-white py-4 pl-11 pr-3 text-sm outline-none transition focus:border-gray-900 ${
-                          error && firstName.trim() === ""
-                            ? "border-red-500"
-                            : "border-stone-300"
-                        }`}
-                      />
-                    </div>
-
-                    <div className="relative">
-                      <UserRound
-                        size={18}
-                        className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400"
-                      />
-
-                      <input
-                        type="text"
-                        placeholder="Last name"
-                        value={lastName}
-                        onChange={(event) => setLastName(event.target.value)}
-                        className={`w-full rounded-xl border bg-white py-4 pl-11 pr-3 text-sm outline-none transition focus:border-gray-900 ${
-                          error && lastName.trim() === ""
-                            ? "border-red-500"
-                            : "border-stone-300"
-                        }`}
-                      />
-                    </div>
+                    <input
+                      type="text"
+                      placeholder="First name"
+                      value={firstName}
+                      onChange={(event) => setFirstName(event.target.value)}
+                      className="w-full rounded-xl border border-stone-300 bg-white py-4 pl-11 pr-3 text-sm outline-none focus:border-gray-900"
+                    />
                   </div>
-                )}
-              </div>
 
-              {/* Email */}
+                  <div className="relative">
+                    <UserRound
+                      size={18}
+                      className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400"
+                    />
+
+                    <input
+                      type="text"
+                      placeholder="Last name"
+                      value={lastName}
+                      onChange={(event) => setLastName(event.target.value)}
+                      className="w-full rounded-xl border border-stone-300 bg-white py-4 pl-11 pr-3 text-sm outline-none focus:border-gray-900"
+                    />
+                  </div>
+                </div>
+              )}
+
               <div className="relative">
                 <Mail
                   size={18}
@@ -201,15 +238,10 @@ function Auth() {
                   placeholder="Email address"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  className={`w-full rounded-xl border bg-white py-4 pl-12 pr-4 text-sm outline-none transition focus:border-gray-900 ${
-                    error && email.trim() === ""
-                      ? "border-red-500"
-                      : "border-stone-300"
-                  }`}
+                  className="w-full rounded-xl border border-stone-300 bg-white py-4 pl-12 pr-4 text-sm outline-none focus:border-gray-900"
                 />
               </div>
 
-              {/* Password */}
               <div className="relative">
                 <LockKeyhole
                   size={18}
@@ -221,11 +253,7 @@ function Auth() {
                   placeholder="Password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  className={`w-full rounded-xl border bg-white py-4 pl-12 pr-12 text-sm outline-none transition focus:border-gray-900 ${
-                    error && password.trim() === ""
-                      ? "border-red-500"
-                      : "border-stone-300"
-                  }`}
+                  className="w-full rounded-xl border border-stone-300 bg-white py-4 pl-12 pr-12 text-sm outline-none focus:border-gray-900"
                 />
 
                 <button
@@ -237,7 +265,6 @@ function Auth() {
                 </button>
               </div>
 
-              {/* Confirm Password */}
               {isSignup && (
                 <div className="relative">
                   <LockKeyhole
@@ -249,23 +276,13 @@ function Auth() {
                     type={showConfirmPassword ? "text" : "password"}
                     placeholder="Confirm password"
                     value={confirmPassword}
-                    onChange={(event) =>
-                      setConfirmPassword(event.target.value)
-                    }
-                    className={`w-full rounded-xl border bg-white py-4 pl-12 pr-12 text-sm outline-none transition focus:border-gray-900 ${
-                      error &&
-                      (confirmPassword.trim() === "" ||
-                        password !== confirmPassword)
-                        ? "border-red-500"
-                        : "border-stone-300"
-                    }`}
+                    onChange={(event) => setConfirmPassword(event.target.value)}
+                    className="w-full rounded-xl border border-stone-300 bg-white py-4 pl-12 pr-12 text-sm outline-none focus:border-gray-900"
                   />
 
                   <button
                     type="button"
-                    onClick={() =>
-                      setShowConfirmPassword(!showConfirmPassword)
-                    }
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                     className="absolute right-4 top-1/2 -translate-y-1/2 text-stone-400 hover:text-gray-900"
                   >
                     {showConfirmPassword ? (
@@ -277,28 +294,29 @@ function Auth() {
                 </div>
               )}
 
-              {/* Error Message */}
               {error && (
                 <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">
                   {error}
                 </p>
               )}
 
-              {/* Submit Button */}
               <button
                 type="submit"
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gray-900 py-4 font-semibold text-white transition hover:bg-gray-700"
+                disabled={loading}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gray-900 py-4 font-semibold text-white transition hover:bg-gray-700 disabled:opacity-60"
               >
-                {isSignup ? "Create Account" : "Log In"}
-                <ArrowRight size={18} />
+                {loading
+                  ? "Please wait..."
+                  : isSignup
+                    ? "Create Account"
+                    : "Log In"}
+
+                {!loading && <ArrowRight size={18} />}
               </button>
             </form>
 
-            {/* Switch Forms */}
             <p className="mt-8 text-center text-sm text-gray-500">
-              {isSignup
-                ? "Already have an account?"
-                : "Don't have an account?"}
+              {isSignup ? "Already have an account?" : "Don't have an account?"}
 
               <button
                 type="button"
@@ -308,7 +326,6 @@ function Auth() {
                 {isSignup ? "Log In" : "Sign Up"}
               </button>
             </p>
-
           </div>
         </div>
       </div>
